@@ -2,7 +2,7 @@
 
 
 import pytest
-from jose import JWTError
+from jwt import PyJWTError
 
 from apymix.auth.jwt import (
     create_access_token,
@@ -46,14 +46,14 @@ class TestAccessToken:
         assert payload["type"] == "access"
 
     def test_invalid_token_raises(self):
-        with pytest.raises(JWTError):
+        with pytest.raises(PyJWTError):
             decode_token("this.is.not.a.valid.jwt")
 
     def test_wrong_secret_raises(self):
         token = create_access_token({"sub": "user-1"})
         # Changer le secret après création → le token devient invalide
         init_jwt_secret("different-secret")
-        with pytest.raises(JWTError):
+        with pytest.raises(PyJWTError):
             decode_token(token)
 
 
@@ -100,3 +100,23 @@ class TestSecretNotInitialized:
                 decode_token("valid.looking.jwt")
         finally:
             mod._jwt_secret = original
+
+
+class TestAlgorithmRestriction:
+    """Garde-fous contre la confusion d'algorithme (cf. PYSEC-2026-4298 sur python-jose)."""
+
+    def test_none_algorithm_is_rejected(self):
+        """Un token non signé (alg=none) ne doit jamais être accepté."""
+        import jwt as pyjwt
+
+        token = pyjwt.encode({"sub": "user-1", "type": "access"}, key=None, algorithm="none")
+        with pytest.raises(PyJWTError):
+            decode_token(token)
+
+    def test_other_hmac_algorithm_is_rejected(self):
+        """Un token signé avec un autre algorithme que celui configuré est refusé."""
+        import jwt as pyjwt
+
+        token = pyjwt.encode({"sub": "user-1", "type": "access"}, "test-secret-for-unit-tests-only" * 2, algorithm="HS512")
+        with pytest.raises(PyJWTError):
+            decode_token(token)

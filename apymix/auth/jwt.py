@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 
-from jose import jwt
+import jwt
 
 from apymix.config import get_settings
 
