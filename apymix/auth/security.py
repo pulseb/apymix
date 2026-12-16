@@ -5,7 +5,7 @@ import uuid
 import bcrypt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError
+from jwt import PyJWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
@@ -54,7 +54,7 @@ async def get_current_user(
         if user is not None and user.status == "active":
             return user
         raise credentials_exception
-    except JWTError:
+    except PyJWTError:
         pass  # Not a valid JWT → try the static token
 
     # --- Attempt 2: static api_token ---
